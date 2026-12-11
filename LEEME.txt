@@ -1,0 +1,26 @@
+VISOR 3D DE CANALES – ARBA INGENIEROS (publicación gratuita, sin marca de terceros)
+
+Contenido
+- index.html  : visor 3D con los datos al 09/12/2026 ya incluidos.
+- datos.xlsx  : copia del cronograma acelerado. Reemplázala por tu Excel del día (mismo nombre).
+
+Publicar en GitHub Pages (gratis)
+1. Entra a github.com, crea una cuenta y un repositorio nuevo (ej. visor-canales).
+2. Add file → Upload files → arrastra index.html y datos.xlsx → Commit.
+3. Settings → Pages → Source: Deploy from a branch → Branch: main / (root) → Save.
+4. En 1–2 minutos el visor queda en https://USUARIO.github.io/visor-canales/
+
+Actualizar el avance
+- Guarda el cronograma en Excel (para que calcule) y súbelo otra vez como datos.xlsx
+  (Add file → Upload files, reemplaza el anterior). Quien abra el enlace ve el avance nuevo;
+  si ya lo tenía abierto, el visor vuelve a leer el Excel cada 10 minutos.
+- También puedes indicar otro Excel publicado con:  index.html?excel=https://.../archivo.xlsx
+  (el servidor de ese archivo debe permitir la descarga desde el navegador).
+
+Importante
+- En un repositorio público, cualquiera que tenga el enlace puede ver el visor y descargar datos.xlsx.
+- Alternativas: Netlify Drop (app.netlify.com/drop, arrastras la carpeta) o una carpeta web de la intranet.
+
+Autodesk Viewer (viewer.autodesk.com)
+- En el visor: Exportar 3D → «OBJ + MTL (.zip)». Descomprime y sube el .obj a Autodesk Viewer
+  (o el .glb a cualquier visor de glTF). Es una foto del día: para actualizarlo hay que subir otro archivo.

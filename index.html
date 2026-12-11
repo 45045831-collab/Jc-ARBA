@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor 3D del canal – ARBA Ingenieros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0c1220);--panel:light-dark(#ffffff,#141c2e);--ink:light-dark(#17202f,#e6ebf3);--mut:light-dark(#5b6678,#9aa6ba);--line:light-dark(#d7dde6,#26324a);--gold:#e9b949;--btn:light-dark(#e7ecf3,#1c2740);--ok:#3faf6c;--run:#4a90d9;--prog:#9aa3af;--late:#e5484d;--restr:#f08a3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px max(2vw,12px) 10px}
+.top h1{margin:0;font:700 clamp(22px,3vw,30px)/1.05 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em}
+.top .sub{color:var(--mut);font-size:14px}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600;font-size:13px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.tb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 max(2vw,12px) 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--btn)}
+.seg button{border:0;background:none;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1b1404;font-weight:700}
+.b{border:1px solid var(--line);background:var(--btn);border-radius:8px;padding:0 12px;min-height:40px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.b:focus-visible,.seg button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dd{position:relative}
+.menu{position:absolute;z-index:20;top:44px;left:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:230px;box-shadow:0 10px 30px #0006;display:none}
+.menu.on{display:block}
+.menu label,.menu button{display:flex;gap:8px;align-items:center;width:100%;padding:6px 8px;border-radius:6px;background:none;border:0;text-align:left;cursor:pointer;min-height:34px}
+.menu label:hover,.menu button:hover{background:var(--btn)}
+.menu .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.menu .row{display:flex;gap:6px;padding:4px 8px 8px}
+.menu .row button{justify-content:center;border:1px solid var(--line)}
+input[type=range]{accent-color:var(--gold);width:110px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:0 max(2vw,12px) 20px}
+.fig{position:relative;min-height:min(72vh,680px);background:radial-gradient(ellipse at 50% 30%,#1a2742,#0a0f1b 75%);border-radius:12px;overflow:hidden;border:1px solid #26324a}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-50%);font:600 12px/1.2 Barlow,sans-serif;color:#f6d77c;background:#0c1220cc;border:1px solid #e9b94966;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.lb.lay{color:#dfe6f1;border-color:#3a4a6a;transform:translate(-100%,-50%)}
+.lb.cn{transform:translate(-100%,0);color:#0c1220;background:#dfe6f1;border-color:#dfe6f1}
+.lb.pk{color:#0c1220;background:#e9b949;border-color:#e9b949}
+.tip{position:absolute;z-index:5;pointer-events:none;background:#0c1220f2;color:#e6ebf3;border:1px solid #3a4a6a;border-radius:8px;padding:8px 10px;font-size:13px;max-width:280px;display:none}
+.tip b{color:#f6d77c}
+.hint{position:absolute;left:12px;bottom:10px;color:#9aa6ba;font-size:12px}
+.wait{position:absolute;inset:0;display:grid;place-items:center;color:#9aa6ba}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card h2{margin:0 0 8px;font:700 17px/1.2 "Barlow Condensed",Barlow,sans-serif;letter-spacing:.02em}
+.leg{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center}
+.chip{width:14px;height:14px;border-radius:4px}
+.n{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--btn);overflow:hidden;margin:4px 0 8px}.bar i{display:block;height:100%;background:var(--ok)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:14px}.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;white-space:nowrap}
+.st{display:inline-block;padding:1px 8px;border-radius:20px;font-weight:700;font-size:13px;color:#10141c}
+.al{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+.al li{border-top:1px solid var(--line)}
+.al button{all:unset;cursor:pointer;display:block;width:100%;padding:7px 2px;font-size:14px}
+.al button:focus-visible{outline:2px solid var(--gold)}
+.al small{color:var(--mut);display:block}
+.muted{color:var(--mut);font-size:13px}
+.foot{padding:0 max(2vw,12px) 16px;color:var(--mut);font-size:12px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:62vh}}
+@media(max-width:600px){.fig{min-height:56vh}.lb{font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="ttl">Canales 2 y 3 · 3D</h1>
+    <div class="sub" id="sub">Vista al –</div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span class="live" id="src">Datos del programa acelerado</span>
+    <label class="b" for="file" title="Cargar el cronograma guardado en Excel">Cargar Excel actualizado</label>
+    <input id="file" type="file" accept=".xlsx,.xlsm" hidden>
+  </div>
+</header>
+<nav class="tb" aria-label="Herramientas">
+  <div class="seg" id="canales" role="group" aria-label="Canal"></div>
+  <div class="dd"><button class="b" id="bVista" aria-expanded="false">Vista ▾</button>
+    <div class="menu" id="mVista">
+      <button data-v="iso">Isométrica</button><button data-v="planta">Planta</button>
+      <button data-v="lateral">Lateral</button><button data-v="seccion">Sección (desde 0+000)</button>
+    </div></div>
+  <div class="dd"><button class="b" id="bMostrar" aria-expanded="false">Mostrar partidas ▾</button>
+    <div class="menu" id="mMostrar"><div class="row"><button id="all">Todas</button><button id="none">Ninguna</button></div><div id="lst"></div></div></div>
+  <div class="seg" role="group" aria-label="Color"><button id="mEst" aria-pressed="true">Por estado</button><button id="mMat" aria-pressed="false">Por material</button></div>
+  <div class="seg" role="group" aria-label="Disposición"><button id="dCap" aria-pressed="true">Por capas</button><button id="dEns" aria-pressed="false">Ensamblado</button></div>
+  <div class="seg" role="group" aria-label="Comparar contra"><button id="baseL" aria-pressed="true">Lookahead</button><button id="baseC" aria-pressed="false">Cronograma</button></div>
+  <button class="b" id="e2" aria-pressed="true" title="Muro lateral del canal 3 (0.15 × 0.40) – encofrado de la 2.ª etapa">Muro 2.ª etapa: resaltado</button>
+  <button class="b" id="cotas" aria-pressed="true">Cotas: sí</button>
+  <button class="b" id="fit">⟲ Encuadrar</button>
+  <div class="dd"><button class="b" id="bExp" aria-expanded="false">Exportar 3D ▾</button>
+    <div class="menu" id="mExp">
+      <button data-x="glb">GLB – modelo 3D con colores</button>
+      <button data-x="obj">OBJ + MTL (.zip) – Autodesk Viewer</button>
+      <button data-x="png">Imagen PNG de la vista</button>
+      <p class="muted" style="margin:6px 4px 2px;max-width:260px;font-size:12px">Exporta lo que se ve ahora: canal, partidas visibles, colores y disposición.</p>
+    </div></div>
+  <label class="b" title="Exageración de la sección transversal">Sección ×<span id="ev">6</span><input id="esc" type="range" min="2" max="14" value="6" aria-label="Exageración de la sección"></label>
+</nav>
+<main class="main">
+  <div class="fig" id="fig">
+    <div class="wait" id="wait">Cargando el visor 3D…</div>
+    <div class="lbls" id="lbls"></div>
+    <div class="tip" id="tip"></div>
+    <div class="hint">Arrastra para girar · rueda para acercar · clic derecho para desplazar · clic en un tramo para ver su detalle</div>
+  </div>
+  <aside>
+    <section class="card"><h2>Estado de los tramos</h2><div class="leg" id="leg"></div>
+      <p class="muted" style="margin:8px 0 0">Parte sólida = avance ejecutado del tramo. Parte translúcida = lo que falta, pintado según su estado.</p>
+      <p class="muted" id="e2txt" style="margin:6px 0 0"><span class="chip" style="background:#22c55e;display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle"></span> Borde verde = muro lateral del canal 3 (0.15 × 0.40), encofrado de la 2.ª etapa.</p></section>
+    <section class="card" id="det"><h2>Detalle del tramo</h2><p class="muted" style="margin:0">Haz clic en una pieza del canal para ver su partida, fechas, avance y motivo.</p></section>
+    <section class="card"><h2>Alertas del canal</h2><ul class="al" id="al"></ul></section>
+  </aside>
+</main>
+<p class="foot">ARBA Ingenieros S.A. – Oficina Técnica · Canal colector Desmontera DCT y dos canales frente a Laboratorio · Requiere internet para cargar la librería 3D. Si este archivo está publicado junto a «datos.xlsx», se actualiza solo al abrirlo.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const DATA = {"meta": {"fecha": "2026-12-09", "base": "Lookahead"}, "rows": [[1, "02.01.01", "Demolición de canal existente", 1, 0, 48, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.01", "Excavación de zanja", 1, 0, 48, "2026-11-15", "2026-12-09", "2026-11-15", "2026-12-09", 1, 0, ""], [1, "02.02.02", "Refine y perfilado", 1, 0, 48, "2026-11-16", "2026-12-09", "2026-11-16", "2026-12-09", 1, 0, ""], [1, "02.02.03", "Compactación de base", 1, 0, 48, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.04", "Base de afirmado", 1, 0, 48, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.01.01", "Demolición de canal existente", 2, 48, 80, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.01", "Excavación de zanja", 2, 48, 80, "2026-11-15", "2026-12-09", "2026-11-15", "2026-12-09", 1, 0, ""], [1, "02.02.02", "Refine y perfilado", 2, 48, 80, "2026-11-16", "2026-12-09", "2026-11-16", "2026-12-09", 1, 0, ""], [1, "02.02.03", "Compactación de base", 2, 48, 80, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.04", "Base de afirmado", 2, 48, 80, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.01.01", "Demolición de canal existente", 3, 80, 128, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.01", "Excavación de zanja", 3, 80, 128, "2026-11-15", "2026-12-09", "2026-11-15", "2026-12-09", 1, 0, ""], [1, "02.02.02", "Refine y perfilado", 3, 80, 128, "2026-11-16", "2026-12-09", "2026-11-16", "2026-12-09", 1, 0, ""], [1, "02.02.03", "Compactación de base", 3, 80, 128, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.04", "Base de afirmado", 3, 80, 128, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.01.01", "Demolición de canal existente", 4, 128, 161, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.01", "Excavación de zanja", 4, 128, 161, "2026-11-15", "2026-12-09", "2026-11-15", "2026-12-09", 1, 0, ""], [1, "02.02.02", "Refine y perfilado", 4, 128, 161, "2026-11-16", "2026-12-09", "2026-11-16", "2026-12-09", 1, 0, ""], [1, "02.02.03", "Compactación de base", 4, 128, 161, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.02.04", "Base de afirmado", 4, 128, 161, "2026-11-19", "2026-12-09", "2026-11-19", "2026-12-09", 1, 0, ""], [1, "02.03.05", "Acero corrugado", 1, 0, 48, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.02", "Encofrado exterior", 1, 0, 48, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.03", "Encofrado interior", 1, 0, 48, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.05", "Acero corrugado", 2, 48, 80, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.02", "Encofrado exterior", 2, 48, 80, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.03", "Encofrado interior", 2, 48, 80, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.05", "Acero corrugado", 3, 80, 128, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.02", "Encofrado exterior", 3, 80, 128, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.03", "Encofrado interior", 3, 80, 128, "2026-11-21", "2026-12-09", "2026-11-21", "2026-12-09", 1, 0, ""], [1, "02.03.05", "Acero corrugado", 4, 128, 161, "2026-12-01", "2026-12-10", "2026-12-01", "2026-12-10", 0.9, 0, "Termina hoy (10/12)."], [1, "02.03.02", "Encofrado exterior", 4, 128, 161, "2026-12-01", "2026-12-10", "2026-12-01", "2026-12-10", 0.8, 0, "Termina hoy (10/12)."], [1, "02.03.03", "Encofrado interior", 4, 128, 161, "2026-12-01", "2026-12-10", "2026-12-01", "2026-12-10", 0.8, 0, "Termina hoy (10/12)."], [1, "02.03.01", "Concreto p/canal", 1, 0, 48, "2026-11-25", "2026-11-25", "2026-11-25", "2026-11-25", 1, 0, ""], [1, "02.04.03", "Curado de concreto", 1, 0, 48, "2026-11-25", "2026-11-30", "2026-11-25", "2026-11-30", 1, 0, ""], [1, "02.03.06", "Solaqueo de pared", 1, 0, 48, "2026-11-25", "2026-11-30", "2026-11-25", "2026-11-30", 1, 0, ""], [1, "02.03.07", "Acabado de superficie", 1, 0, 48, "2026-11-25", "2026-11-25", "2026-11-25", "2026-11-25", 1, 0, ""], [1, "02.04.01", "Junta de dilatación", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.04.02", "Sellado de juntas", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.03.01", "Concreto p/canal", 2, 48, 80, "2026-12-05", "2026-12-05", "2026-12-05", "2026-12-05", 1, 0, ""], [1, "02.04.03", "Curado de concreto", 2, 48, 80, "2026-12-05", "2026-12-07", "2026-12-05", "2026-12-07", 1, 0, ""], [1, "02.03.06", "Solaqueo de pared", 2, 48, 80, "2026-12-05", "2026-12-07", "2026-12-05", "2026-12-07", 1, 0, ""], [1, "02.03.07", "Acabado de superficie", 2, 48, 80, "2026-12-05", "2026-12-05", "2026-12-05", "2026-12-05", 1, 0, ""], [1, "02.04.01", "Junta de dilatación", 2, 48, 80, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.04.02", "Sellado de juntas", 2, 48, 80, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.03.01", "Concreto p/canal", 3, 80, 128, "2026-12-11", "2026-12-11", "2026-12-11", "2026-12-11", 0, 2, "Aditivo impermeabilizante y curador en stock para todos los vaciados"], [1, "02.04.03", "Curado de concreto", 3, 80, 128, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [1, "02.03.06", "Solaqueo de pared", 3, 80, 128, "2026-12-13", "2026-12-15", "2026-12-13", "2026-12-15", 0, 0, ""], [1, "02.03.07", "Acabado de superficie", 3, 80, 128, "2026-12-11", "2026-12-11", "2026-12-11", "2026-12-11", 0, 2, "Aditivo impermeabilizante y curador en stock para todos los vaciados"], [1, "02.04.01", "Junta de dilatación", 3, 80, 128, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.04.02", "Sellado de juntas", 3, 80, 128, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.03.01", "Concreto p/canal", 4, 128, 161, "2026-12-11", "2026-12-11", "2026-12-11", "2026-12-11", 0, 2, "Aditivo impermeabilizante y curador en stock para todos los vaciados"], [1, "02.04.03", "Curado de concreto", 4, 128, 161, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [1, "02.03.06", "Solaqueo de pared", 4, 128, 161, "2026-12-13", "2026-12-15", "2026-12-13", "2026-12-15", 0, 0, ""], [1, "02.03.07", "Acabado de superficie", 4, 128, 161, "2026-12-11", "2026-12-11", "2026-12-11", "2026-12-11", 0, 2, "Aditivo impermeabilizante y curador en stock para todos los vaciados"], [1, "02.04.01", "Junta de dilatación", 4, 128, 161, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [1, "02.04.02", "Sellado de juntas", 4, 128, 161, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.01.01", "Excavación de zanja", 1, 0, 48, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [2, "03.01.02", "Refine y perfilado", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.01.03", "Compactación de base", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.01.04", "Base de afirmado", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.02.04", "Acero corrugado", 1, 0, 48, "2026-12-11", "2026-12-12", "2026-12-11", "2026-12-12", 0, 0, ""], [2, "03.02.02", "Encofrado exterior", 1, 0, 48, "2026-12-13", "2026-12-13", "2026-12-13", "2026-12-13", 0, 4, "Confirmar juego de paneles para 48 m completo y su rotación cada 3 días"], [2, "03.02.03", "Encofrado interior", 1, 0, 48, "2026-12-13", "2026-12-13", "2026-12-13", "2026-12-13", 0, 4, "Confirmar juego de paneles para 48 m completo y su rotación cada 3 días"], [2, "03.02.01", "Concreto p/canal", 1, 0, 48, "2026-12-14", "2026-12-14", "2026-12-14", "2026-12-14", 0, 2, "Despacho de concreto: Canal 1 mañana 24.9 m³, tramos de 48 m 21.0 m³ y último tramo 23.5 m³ (mixer de 20 m³/día) – programar viajes"], [2, "03.03.03", "Curado de concreto", 1, 0, 48, "2026-12-15", "2026-12-15", "2026-12-15", "2026-12-15", 0, 0, ""], [2, "03.02.05", "Solaqueo de pared", 1, 0, 48, "2026-12-16", "2026-12-18", "2026-12-16", "2026-12-18", 0, 0, ""], [2, "03.02.06", "Acabado de superficie", 1, 0, 48, "2026-12-14", "2026-12-14", "2026-12-14", "2026-12-14", 0, 2, "Despacho de concreto: Canal 1 mañana 24.9 m³, tramos de 48 m 21.0 m³ y último tramo 23.5 m³ (mixer de 20 m³/día) – programar viajes"], [2, "03.03.01", "Junta de dilatación", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.03.02", "Sellado de juntas", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.01.01", "Excavación de zanja", 2, 48, 96, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [2, "03.01.02", "Refine y perfilado", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.01.03", "Compactación de base", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.01.04", "Base de afirmado", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [2, "03.02.04", "Acero corrugado", 2, 48, 96, "2026-12-14", "2026-12-15", "2026-12-14", "2026-12-15", 0, 0, ""], [2, "03.02.02", "Encofrado exterior", 2, 48, 96, "2026-12-16", "2026-12-16", "2026-12-16", "2026-12-16", 0, 0, ""], [2, "03.02.03", "Encofrado interior", 2, 48, 96, "2026-12-16", "2026-12-16", "2026-12-16", "2026-12-16", 0, 0, ""], [2, "03.02.01", "Concreto p/canal", 2, 48, 96, "2026-12-17", "2026-12-17", "2026-12-17", "2026-12-17", 0, 0, ""], [2, "03.03.03", "Curado de concreto", 2, 48, 96, "2026-12-18", "2026-12-18", "2026-12-18", "2026-12-18", 0, 0, ""], [2, "03.02.05", "Solaqueo de pared", 2, 48, 96, "2026-12-19", "2026-12-21", "2026-12-19", "2026-12-21", 0, 0, ""], [2, "03.02.06", "Acabado de superficie", 2, 48, 96, "2026-12-17", "2026-12-17", "2026-12-17", "2026-12-17", 0, 0, ""], [2, "03.03.01", "Junta de dilatación", 2, 48, 96, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.03.02", "Sellado de juntas", 2, 48, 96, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.01.01", "Excavación de zanja", 3, 96, 144, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [2, "03.01.02", "Refine y perfilado", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [2, "03.01.03", "Compactación de base", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [2, "03.01.04", "Base de afirmado", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [2, "03.02.04", "Acero corrugado", 3, 96, 144, "2026-12-17", "2026-12-18", "2026-12-17", "2026-12-18", 0, 0, ""], [2, "03.02.02", "Encofrado exterior", 3, 96, 144, "2026-12-19", "2026-12-19", "2026-12-19", "2026-12-19", 0, 0, ""], [2, "03.02.03", "Encofrado interior", 3, 96, 144, "2026-12-19", "2026-12-19", "2026-12-19", "2026-12-19", 0, 0, ""], [2, "03.02.01", "Concreto p/canal", 3, 96, 144, "2026-12-20", "2026-12-20", "2026-12-20", "2026-12-20", 0, 0, ""], [2, "03.03.03", "Curado de concreto", 3, 96, 144, "2026-12-21", "2026-12-21", "2026-12-21", "2026-12-21", 0, 0, ""], [2, "03.02.05", "Solaqueo de pared", 3, 96, 144, "2026-12-22", "2026-12-24", "2026-12-22", "2026-12-24", 0, 0, ""], [2, "03.02.06", "Acabado de superficie", 3, 96, 144, "2026-12-20", "2026-12-20", "2026-12-20", "2026-12-20", 0, 0, ""], [2, "03.03.01", "Junta de dilatación", 3, 96, 144, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.03.02", "Sellado de juntas", 3, 96, 144, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.01.01", "Excavación de zanja", 4, 144, 192, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [2, "03.01.02", "Refine y perfilado", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.01.03", "Compactación de base", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.01.04", "Base de afirmado", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.02.04", "Acero corrugado", 4, 144, 192, "2026-12-20", "2026-12-21", "2026-12-20", "2026-12-21", 0, 0, ""], [2, "03.02.02", "Encofrado exterior", 4, 144, 192, "2026-12-22", "2026-12-22", "2026-12-22", "2026-12-22", 0, 0, ""], [2, "03.02.03", "Encofrado interior", 4, 144, 192, "2026-12-22", "2026-12-22", "2026-12-22", "2026-12-22", 0, 0, ""], [2, "03.02.01", "Concreto p/canal", 4, 144, 192, "2026-12-23", "2026-12-23", "2026-12-23", "2026-12-23", 0, 0, ""], [2, "03.03.03", "Curado de concreto", 4, 144, 192, "2026-12-24", "2026-12-24", "2026-12-24", "2026-12-24", 0, 0, ""], [2, "03.02.05", "Solaqueo de pared", 4, 144, 192, "2026-12-25", "2026-12-27", "2026-12-25", "2026-12-27", 0, 0, ""], [2, "03.02.06", "Acabado de superficie", 4, 144, 192, "2026-12-23", "2026-12-23", "2026-12-23", "2026-12-23", 0, 0, ""], [2, "03.03.01", "Junta de dilatación", 4, 144, 192, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.03.02", "Sellado de juntas", 4, 144, 192, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.01.01", "Excavación de zanja", 5, 192, 245.7, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [2, "03.01.02", "Refine y perfilado", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.01.03", "Compactación de base", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.01.04", "Base de afirmado", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [2, "03.02.04", "Acero corrugado", 5, 192, 245.7, "2026-12-23", "2026-12-24", "2026-12-23", "2026-12-24", 0, 0, ""], [2, "03.02.02", "Encofrado exterior", 5, 192, 245.7, "2026-12-25", "2026-12-25", "2026-12-25", "2026-12-25", 0, 0, ""], [2, "03.02.03", "Encofrado interior", 5, 192, 245.7, "2026-12-25", "2026-12-25", "2026-12-25", "2026-12-25", 0, 0, ""], [2, "03.02.01", "Concreto p/canal", 5, 192, 245.7, "2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", 0, 0, ""], [2, "03.03.03", "Curado de concreto", 5, 192, 245.7, "2026-12-27", "2026-12-27", "2026-12-27", "2026-12-27", 0, 0, ""], [2, "03.02.05", "Solaqueo de pared", 5, 192, 245.7, "2026-12-28", "2026-12-30", "2026-12-28", "2026-12-30", 0, 0, ""], [2, "03.02.06", "Acabado de superficie", 5, 192, 245.7, "2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", 0, 0, ""], [2, "03.03.01", "Junta de dilatación", 5, 192, 245.7, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [2, "03.03.02", "Sellado de juntas", 5, 192, 245.7, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "04.01.01", "Excavación de zanja", 1, 0, 48, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [3, "04.01.02", "Refine y perfilado", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.01.03", "Compactación de base", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.01.04", "Base de afirmado", 1, 0, 48, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.02.04", "Acero corrugado", 1, 0, 48, "2026-12-11", "2026-12-12", "2026-12-11", "2026-12-12", 0, 0, ""], [3, "04.02.02", "Encofrado exterior", 1, 0, 48, "2026-12-27", "2026-12-28", "2026-12-27", "2026-12-28", 0, 0, "2.ª etapa: muro lateral del canal 3 en toda la longitud."], [3, "04.02.03", "Encofrado interior", 1, 0, 48, "2026-12-13", "2026-12-28", "2026-12-13", "2026-12-28", 0, 4, "Confirmar juego de paneles para 48 m completo y su rotación cada 3 días"], [3, "04.02.01", "Concreto p/canal", 1, 0, 48, "2026-12-14", "2026-12-29", "2026-12-14", "2026-12-29", 0, 2, "Despacho de concreto: Canal 1 mañana 24.9 m³, tramos de 48 m 21.0 m³ y último tramo 23.5 m³ (mixer de 20 m³/día) – programar viajes"], [3, "04.03.01", "Curado de concreto", 1, 0, 48, "2026-12-15", "2026-12-30", "2026-12-15", "2026-12-30", 0, 0, ""], [3, "04.02.05", "Solaqueo de pared", 1, 0, 48, "2026-12-16", "2026-12-31", "2026-12-16", "2026-12-31", 0, 0, ""], [3, "04.02.06", "Acabado de superficie", 1, 0, 48, "2026-12-14", "2026-12-14", "2026-12-14", "2026-12-14", 0, 2, "Despacho de concreto: Canal 1 mañana 24.9 m³, tramos de 48 m 21.0 m³ y último tramo 23.5 m³ (mixer de 20 m³/día) – programar viajes"], [3, "03.03.01", "Junta de dilatación", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "03.03.02", "Sellado de juntas", 1, 0, 48, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "04.01.01", "Excavación de zanja", 2, 48, 96, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [3, "04.01.02", "Refine y perfilado", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.01.03", "Compactación de base", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.01.04", "Base de afirmado", 2, 48, 96, "2026-12-10", "2026-12-10", "2026-12-10", "2026-12-10", 0, 2, "Confirmar que el refine de canales 2 y 3 es solo raspado (prueba del primer día)"], [3, "04.02.04", "Acero corrugado", 2, 48, 96, "2026-12-14", "2026-12-15", "2026-12-14", "2026-12-15", 0, 0, ""], [3, "04.02.02", "Encofrado exterior", 2, 48, 96, "2026-12-27", "2026-12-28", "2026-12-27", "2026-12-28", 0, 0, "2.ª etapa: muro lateral del canal 3 en toda la longitud."], [3, "04.02.03", "Encofrado interior", 2, 48, 96, "2026-12-16", "2026-12-28", "2026-12-16", "2026-12-28", 0, 0, "Muro común con el canal 2 en la 1.ª etapa; cara del muro lateral en la 2.ª etapa."], [3, "04.02.01", "Concreto p/canal", 2, 48, 96, "2026-12-17", "2026-12-29", "2026-12-17", "2026-12-29", 0, 0, "Losa común con la 1.ª etapa; muro lateral con la 2.ª etapa."], [3, "04.03.01", "Curado de concreto", 2, 48, 96, "2026-12-18", "2026-12-30", "2026-12-18", "2026-12-30", 0, 0, ""], [3, "04.02.05", "Solaqueo de pared", 2, 48, 96, "2026-12-19", "2026-12-31", "2026-12-19", "2026-12-31", 0, 0, ""], [3, "04.02.06", "Acabado de superficie", 2, 48, 96, "2026-12-17", "2026-12-17", "2026-12-17", "2026-12-17", 0, 0, ""], [3, "03.03.01", "Junta de dilatación", 2, 48, 96, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "03.03.02", "Sellado de juntas", 2, 48, 96, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "04.01.01", "Excavación de zanja", 3, 96, 144, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [3, "04.01.02", "Refine y perfilado", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [3, "04.01.03", "Compactación de base", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [3, "04.01.04", "Base de afirmado", 3, 96, 144, "2026-12-10", "2026-12-12", "2026-12-10", "2026-12-12", 0, 0, ""], [3, "04.02.04", "Acero corrugado", 3, 96, 144, "2026-12-17", "2026-12-18", "2026-12-17", "2026-12-18", 0, 0, ""], [3, "04.02.02", "Encofrado exterior", 3, 96, 144, "2026-12-27", "2026-12-28", "2026-12-27", "2026-12-28", 0, 0, "2.ª etapa: muro lateral del canal 3 en toda la longitud."], [3, "04.02.03", "Encofrado interior", 3, 96, 144, "2026-12-19", "2026-12-28", "2026-12-19", "2026-12-28", 0, 0, "Muro común con el canal 2 en la 1.ª etapa; cara del muro lateral en la 2.ª etapa."], [3, "04.02.01", "Concreto p/canal", 3, 96, 144, "2026-12-20", "2026-12-29", "2026-12-20", "2026-12-29", 0, 0, "Losa común con la 1.ª etapa; muro lateral con la 2.ª etapa."], [3, "04.03.01", "Curado de concreto", 3, 96, 144, "2026-12-21", "2026-12-30", "2026-12-21", "2026-12-30", 0, 0, ""], [3, "04.02.05", "Solaqueo de pared", 3, 96, 144, "2026-12-22", "2026-12-31", "2026-12-22", "2026-12-31", 0, 0, ""], [3, "04.02.06", "Acabado de superficie", 3, 96, 144, "2026-12-20", "2026-12-20", "2026-12-20", "2026-12-20", 0, 0, ""], [3, "03.03.01", "Junta de dilatación", 3, 96, 144, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "03.03.02", "Sellado de juntas", 3, 96, 144, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "04.01.01", "Excavación de zanja", 4, 144, 192, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [3, "04.01.02", "Refine y perfilado", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.01.03", "Compactación de base", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.01.04", "Base de afirmado", 4, 144, 192, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.02.04", "Acero corrugado", 4, 144, 192, "2026-12-20", "2026-12-21", "2026-12-20", "2026-12-21", 0, 0, ""], [3, "04.02.02", "Encofrado exterior", 4, 144, 192, "2026-12-27", "2026-12-28", "2026-12-27", "2026-12-28", 0, 0, "2.ª etapa: muro lateral del canal 3 en toda la longitud."], [3, "04.02.03", "Encofrado interior", 4, 144, 192, "2026-12-22", "2026-12-28", "2026-12-22", "2026-12-28", 0, 0, "Muro común con el canal 2 en la 1.ª etapa; cara del muro lateral en la 2.ª etapa."], [3, "04.02.01", "Concreto p/canal", 4, 144, 192, "2026-12-23", "2026-12-29", "2026-12-23", "2026-12-29", 0, 0, "Losa común con la 1.ª etapa; muro lateral con la 2.ª etapa."], [3, "04.03.01", "Curado de concreto", 4, 144, 192, "2026-12-24", "2026-12-30", "2026-12-24", "2026-12-30", 0, 0, ""], [3, "04.02.05", "Solaqueo de pared", 4, 144, 192, "2026-12-25", "2026-12-31", "2026-12-25", "2026-12-31", 0, 0, ""], [3, "04.02.06", "Acabado de superficie", 4, 144, 192, "2026-12-23", "2026-12-23", "2026-12-23", "2026-12-23", 0, 0, ""], [3, "03.03.01", "Junta de dilatación", 4, 144, 192, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "03.03.02", "Sellado de juntas", 4, 144, 192, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "04.01.01", "Excavación de zanja", 5, 192, 245.7, "2026-12-05", "2026-12-09", "2026-12-05", "2026-12-09", 1, 0, ""], [3, "04.01.02", "Refine y perfilado", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.01.03", "Compactación de base", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.01.04", "Base de afirmado", 5, 192, 245.7, "2026-12-12", "2026-12-12", "2026-12-12", "2026-12-12", 0, 0, ""], [3, "04.02.04", "Acero corrugado", 5, 192, 245.7, "2026-12-23", "2026-12-24", "2026-12-23", "2026-12-24", 0, 0, ""], [3, "04.02.02", "Encofrado exterior", 5, 192, 245.7, "2026-12-27", "2026-12-28", "2026-12-27", "2026-12-28", 0, 0, "2.ª etapa: muro lateral del canal 3 en toda la longitud."], [3, "04.02.03", "Encofrado interior", 5, 192, 245.7, "2026-12-25", "2026-12-28", "2026-12-25", "2026-12-28", 0, 0, "Muro común con el canal 2 en la 1.ª etapa; cara del muro lateral en la 2.ª etapa."], [3, "04.02.01", "Concreto p/canal", 5, 192, 245.7, "2026-12-26", "2026-12-29", "2026-12-26", "2026-12-29", 0, 0, "Losa común con la 1.ª etapa; muro lateral con la 2.ª etapa."], [3, "04.03.01", "Curado de concreto", 5, 192, 245.7, "2026-12-27", "2026-12-30", "2026-12-27", "2026-12-30", 0, 0, ""], [3, "04.02.05", "Solaqueo de pared", 5, 192, 245.7, "2026-12-28", "2026-12-31", "2026-12-28", "2026-12-31", 0, 0, ""], [3, "04.02.06", "Acabado de superficie", 5, 192, 245.7, "2026-12-26", "2026-12-26", "2026-12-26", "2026-12-26", 0, 0, ""], [3, "03.03.01", "Junta de dilatación", 5, 192, 245.7, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."], [3, "03.03.02", "Sellado de juntas", 5, 192, 245.7, "2027-01-07", "2027-01-11", "2027-01-07", "2027-01-11", 0, 0, "Juntas y sellado pasan a enero con las estructuras hidráulicas."]]};
+
+const CANAL_NOM = {1:"Canal colector DCT",2:"Canal colector",3:"Canal de coronación"};
+const ST = [null,{t:"Ejecutado",c:"#3faf6c"},{t:"En ejecución",c:"#4a90d9"},{t:"Programado",c:"#9aa3af"},{t:"Retrasado",c:"#e5484d"},{t:"Con restricción",c:"#f08a3c"}];
+const LAY = [
+  ["demol","Demolición","demol","#8a5a44"],["exc","Excavación","excav","#9c7b52"],["ref","Refine y perfilado","refine","#b89567"],
+  ["comp","Compactación","compact","#a68a64"],["base","Base de afirmado","afirmado","#c9b48a"],["ace","Acero corrugado","acero","#d9822b"],
+  ["eext","Encofrado exterior","encofrado ext","#b07a3c"],["eint","Encofrado interior","encofrado int","#c99a5b"],["conc","Concreto","concreto p","#b9bec6"],
+  ["sol","Solaqueo de pared","solaqueo","#d8dce2"],["acab","Acabado de superficie","acabado","#e6e8ec"],["junta","Junta de dilatación","junta de dil","#3c3f45"],
+  ["sell","Sellado de juntas","sellado","#1f2328"],["cur","Curado","curado","#5bc0eb"]];
+const layOf = p => { const s=p.toLowerCase(); return LAY.findIndex(l=>s.includes(l[2])); };
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dn = s => { if(!s) return null; const [y,m,d]=s.split("-").map(Number); return Date.UTC(y,m-1,d)/864e5; };
+const fd = s => { if(!s) return "–"; const [y,m,d]=s.split("-"); return `${d}/${m}/${y}`; };
+const prog = m => { const w=Math.floor(m+1e-9), f=m-w; return `0+${String(w).padStart(3,"0")}${f>1e-6?"."+Math.round(f*10):""}`; };
+
+let S = {canal:"g", base:"Lookahead", modo:"estado", capas:true, cotas:true, e2:true, E:6, hide:new Set(), sel:null};
+let recs = [];
+
+function load(d){
+  S.fecha = d.meta.fecha; if(d.meta.base) S.base = d.meta.base;
+  recs = d.rows.map((r,i)=>({i,canal:+r[0],item:r[1],partida:r[2],tramo:+r[3],p0:+r[4],p1:+r[5],iniL:r[6],finL:r[7],iniC:r[8],finC:r[9],av:+r[10]||0,restr:+r[11]||0,motivo:r[12]||""}));
+  calc();
+}
+function calc(){
+  const f = dn(S.fecha);
+  for(const r of recs){
+    r.ini = S.base==="Cronograma"?r.iniC:r.iniL; r.fin = S.base==="Cronograma"?r.finC:r.finL;
+    const a=dn(r.ini), b=dn(r.fin);
+    r.esp = (a==null||b==null)?0: f<a?0: f>=b?1:(f-a+1)/(b-a+1);
+    r.code = r.av>=0.995?1: r.restr>0?5: ((b!=null&&f>b)||r.esp-r.av>0.1)?4: r.av>0?2:3;
+    r.atr = r.code===1?0: (b!=null&&f>b)?f-b: (a!=null&&f>a&&r.av===0)?f-a:0;
+  }
+}
+
+const BX = {
+  demol:[[0,0.45,-0.55,0.55]],
+  exc:[[-1.03,0,-0.75,0.75]],
+  ref:[[-1.03,-1.0,-0.75,0.75],[-1.03,0,-0.75,-0.72],[-1.03,0,0.72,0.75]],
+  comp:[[-1.0,-0.95,-0.75,0.75]],
+  base:[[-0.95,-0.85,-0.55,0.55]],
+  eext:[[-0.85,0.05,-0.48,-0.455],[-0.85,0.05,0.455,0.48]],
+  eint:[[-0.7,0.05,-0.29,-0.265],[-0.7,0.05,0.265,0.29]],
+  conc:[[-0.85,-0.7,-0.45,0.45],[-0.7,0,-0.45,-0.3],[-0.7,0,0.3,0.45]],
+  sol:[[-0.7,0,-0.302,-0.293],[-0.7,0,0.293,0.302]],
+  acab:[[-0.7,-0.688,-0.3,0.3]],
+  cur:[[-0.865,-0.84,-0.465,0.465],[-0.7,0.012,-0.465,-0.44],[-0.7,0.012,0.44,0.465],[0,0.012,-0.465,-0.285],[0,0.012,0.285,0.465]],
+  ace:{L:[[-0.79,-0.36],[-0.79,-0.12],[-0.79,0.12],[-0.79,0.36],[-0.5,-0.375],[-0.2,-0.375],[-0.5,0.375],[-0.2,0.375]],
+       U:[[-0.8,-0.78,-0.39,0.39],[-0.8,-0.04,-0.39,-0.37],[-0.8,-0.04,0.37,0.39]]},
+  junta:[[-0.85,0,-0.45,0.45]],
+  sell:[[-0.7,-0.68,-0.3,0.3],[-0.02,0.015,-0.45,-0.3],[-0.02,0.015,0.3,0.45]]
+};
+/* Canales 2 y 3 (gemelos) – sección típica, Sección-1 esc. 1/20.
+   Ancho total 1.55 m = 0.15 + 0.50 (canal 3) + 0.15 + 0.60 (canal 2) + 0.15.
+   Losa común 0.15. Muros del canal 2: 0.60 sobre losa (alto total 0.75).
+   Muro lateral del canal 3: 0.15 × 0.40 (alto total 0.55) = 2.ª etapa (resaltado en verde).
+   Solado f'c=100, e=0.05. Coordenadas [y0,y1,z0,z1] en metros; y=0 corona del canal 2; z=0 eje de la sección. */
+const G2 = {
+  exc:[[-0.85,0,-0.125,0.875]],
+  ref:[[-0.85,-0.82,-0.125,0.875],[-0.85,0,0.85,0.875]],
+  comp:[[-0.82,-0.80,-0.125,0.85]],
+  base:[[-0.80,-0.75,-0.125,0.775]],
+  conc:[[-0.75,-0.60,-0.125,0.775],[-0.60,0,-0.125,0.025],[-0.60,0,0.625,0.775]],
+  eext:[[-0.75,0.05,0.775,0.80],[-0.60,0.05,-0.15,-0.125]],
+  eint:[[-0.60,0.05,0.025,0.05],[-0.60,0.05,0.60,0.625]],
+  sol:[[-0.60,0,0.025,0.034],[-0.60,0,0.616,0.625]],
+  acab:[[-0.60,-0.588,0.025,0.625]],
+  cur:[[-0.765,-0.75,-0.125,0.79],[-0.75,0.012,0.775,0.79],[0,0.012,-0.125,0.025],[0,0.012,0.625,0.775]],
+  ace:{L:[[-0.05,-0.05],[-0.22,-0.05],[-0.40,-0.05],[-0.56,-0.05],[-0.05,0.70],[-0.22,0.70],[-0.40,0.70],[-0.56,0.70],
+          [-0.70,-0.05],[-0.70,0.16],[-0.70,0.37],[-0.70,0.58],[-0.70,0.70]],
+       U:[[-0.715,-0.695,-0.10,0.72],[-0.715,-0.03,-0.06,-0.04],[-0.715,-0.03,0.69,0.71]]},
+  junta:[[-0.75,-0.60,-0.125,0.775],[-0.60,0,-0.125,0.025],[-0.60,0,0.625,0.775]],
+  sell:[[-0.60,-0.58,0.025,0.625],[-0.02,0.015,-0.125,0.025],[-0.02,0.015,0.625,0.775]]
+};
+const G3 = {
+  exc:[[-0.85,-0.20,-0.875,-0.125]],
+  ref:[[-0.85,-0.82,-0.875,-0.125],[-0.85,-0.20,-0.875,-0.85]],
+  comp:[[-0.82,-0.80,-0.85,-0.125]],
+  base:[[-0.80,-0.75,-0.775,-0.125]],
+  conc:[[-0.75,-0.60,-0.775,-0.125],[-0.60,-0.20,-0.775,-0.625,1]],
+  eext:[[-0.75,-0.15,-0.80,-0.775,1]],
+  eint:[[-0.60,-0.15,-0.625,-0.60,1]],
+  sol:[[-0.60,-0.20,-0.625,-0.616,1],[-0.60,0,-0.134,-0.125]],
+  acab:[[-0.60,-0.588,-0.625,-0.125]],
+  cur:[[-0.765,-0.75,-0.79,-0.125],[-0.75,-0.188,-0.79,-0.775,1],[-0.20,-0.188,-0.775,-0.625,1]],
+  ace:{L:[[-0.70,-0.70],[-0.70,-0.48],[-0.70,-0.27],[-0.30,-0.70,1],[-0.50,-0.70,1]],
+       U:[[-0.715,-0.695,-0.75,-0.10],[-0.715,-0.23,-0.71,-0.69,1]]},
+  junta:[[-0.75,-0.60,-0.775,-0.125],[-0.60,-0.20,-0.775,-0.625,1]],
+  sell:[[-0.60,-0.58,-0.625,-0.125],[-0.22,-0.185,-0.775,-0.625,1]]
+};
+const GEO = c => c===2?G2: c===3?G3: BX;
+const boxesOf = (k,c) => { const g=GEO(c)[k]; if(!g) return []; if(k==="ace") return [...g.U, ...g.L.map(([y,z,m])=>[y-0.012,y+0.012,z-0.012,z+0.012,m])]; return g; };
+const ext = (k,cs,f) => { const v=cs.flatMap(c=>boxesOf(k,c)).map(b=>f(b)); return v.length?v:[0]; };
+const yMin = (k,cs=[1]) => Math.min(...ext(k,cs,b=>b[0]));
+const yMax = (k,cs=[1]) => Math.max(...ext(k,cs,b=>b[1]));
+const fig = document.getElementById("fig"), lbls = document.getElementById("lbls"), tip = document.getElementById("tip");
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+fig.prepend(renderer.domElement);
+document.getElementById("wait").remove();
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38,1,0.1,8000);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.dampingFactor = 0.12;
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2218,0.85));
+const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(-60,140,90); scene.add(sun);
+let grp = new THREE.Group(); scene.add(grp);
+const mats = new Map();
+function mat(col,op){ const k=col+op; if(!mats.has(k)) mats.set(k,new THREE.MeshStandardMaterial({color:col,transparent:op<1,opacity:op,roughness:0.75,metalness:col==="#d9822b"?0.3:0.05,depthWrite:op>=1})); return mats.get(k); }
+const boxGeo = new THREE.BoxGeometry(1,1,1);
+let pick = [], labels = [], box3 = new THREE.Box3(), ZO = 0;
+const inSel = r => S.canal==="g" ? (r.canal===2||r.canal===3) : r.canal===S.canal;
+const selCanals = () => S.canal==="g" ? [2,3] : [S.canal];
+const E2COL = "#22c55e"; let edgeMat = null;
+const cName = c => `Canal ${c} – ${CANAL_NOM[c]||""}`;
+
+function addBox(x0,x1,b,yo,m,rec){
+  const E=S.E, L=x1-x0; if(L<=0.001) return;
+  const isE2 = b[4]===1;
+  if(isE2 && S.modo==="material" && m.opacity>=1 && rec && S.sel!==rec.i) m = mat(E2COL,1);
+  const me = new THREE.Mesh(boxGeo,m);
+  me.scale.set(L,(b[1]-b[0])*E,(b[3]-b[2])*E);
+  me.position.set((x0+x1)/2,((b[0]+b[1])/2)*E+yo,((b[2]+b[3])/2)*E+ZO);
+  me.userData.r = rec; me.userData.e2 = isE2; grp.add(me); pick.push(me);
+  if(isE2 && S.e2){
+    edgeMat ||= new THREE.LineBasicMaterial({color:E2COL});
+    const ed = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), edgeMat);
+    ed.scale.copy(me.scale); ed.position.copy(me.position); ed.userData.edge=true; grp.add(ed);
+  }
+}
+function piece(k,x0,x1,yo,m,rec){
+  const G = GEO(rec.canal);
+  if(k==="ace"){
+    for(const [y,z,e] of G.ace.L) addBox(x0,x1,[y-0.012,y+0.012,z-0.012,z+0.012,e],yo,m,rec);
+    for(let x=Math.ceil(x0); x<x1; x+=1) for(const bb of G.ace.U) addBox(x-0.06,x+0.06,bb,yo,m,rec);
+  } else if(k==="junta"||k==="sell"){
+    for(let x=Math.ceil(x0/3)*3; x<x1-0.01; x+=3) for(const bb of G[k]) addBox(Math.max(x0,x-0.15),Math.min(x1,x+0.15),bb,yo,m,rec);
+  } else for(const bb of (G[k]||[])) addBox(x0,x1,bb,yo,m,rec);
+}
+function lab(txt,cls,x,y,z){ const el=document.createElement("div"); el.className="lb "+cls; el.textContent=txt; lbls.appendChild(el); labels.push({el,v:new THREE.Vector3(x,y,z)}); }
+
+function build(){
+  scene.remove(grp); grp = new THREE.Group(); scene.add(grp); pick=[]; labels=[]; lbls.innerHTML="";
+  const E=S.E, rs = recs.filter(inSel), gem = S.canal==="g", cs = selCanals();
+  const zc = c => 0;
+  const L = Math.max(...rs.map(r=>r.p1));
+  const present = LAY.map((l,i)=>i).filter(i=>rs.some(r=>layOf(r.partida)===i));
+  const vis = present.filter(i=>!S.hide.has(LAY[i][0]));
+  const gap = 1.25;
+  const yo = {}; vis.forEach((i,n)=>{ const k=LAY[i][0]; yo[k] = S.capas ? (n*gap - yMin(k,cs))*E + 1.03*E : 0; });
+  for(const r of rs){
+    const li = layOf(r.partida); if(li<0||!vis.includes(li)) continue;
+    const [k,,,mc] = LAY[li]; const sel = S.sel===r.i;
+    const xe = r.p0 + (r.p1-r.p0)*Math.min(1,r.av); ZO = zc(r.canal);
+    const hole = !S.capas && (k==="exc"||k==="demol");
+    const done = S.modo==="estado" ? mat(ST[1].c,hole?0.2:1) : mat(mc,hole?0.2:1);
+    const pend = S.modo==="estado" ? mat(ST[r.code].c, r.code===3?0.22:0.42) : mat("#7d8796",0.16);
+    if(r.av>0) piece(k,r.p0,r.code===1?r.p1:xe,yo[k],sel?mat("#f6d77c",1):done,r);
+    if(r.code!==1&&xe<r.p1) piece(k,xe,r.p1,yo[k],sel?mat("#f6d77c",0.6):pend,r);
+  }
+  const top = S.capas ? ((vis.length-1)*gap+1.03+0.5)*E : 0.5*E;
+  if(S.capas) vis.forEach(i=>{ const k=LAY[i][0]; lab(LAY[i][1],"lay",-L*0.015,yo[k]+((yMin(k,cs)+yMax(k,cs))/2)*E,0); });
+  const pr = [...new Set(rs.flatMap(r=>[r.p0,r.p1]))].sort((a,b)=>a-b), zb = -0.9*E;
+  const lm = new THREE.LineBasicMaterial({color:0xe9b949,transparent:true,opacity:0.55});
+  for(const p of pr){
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p,-1.1*E,zb),new THREE.Vector3(p,top,zb)]);
+    grp.add(new THREE.Line(g,lm));
+    if(S.cotas) lab(prog(p),"pk",p,top+0.25*E,zb);
+  }
+  ZO = 0;
+  if(S.cotas){ const cs=[...new Set(rs.map(r=>r.canal))];
+    if(!gem) cs.forEach(c=>{ const t = rs.filter(r=>r.canal===c&&layOf(r.partida)===present[0]);
+      for(const r of t) lab(`T${r.tramo} · ${(r.p1-r.p0).toFixed(1).replace(".0","")} m`,"",(r.p0+r.p1)/2,top+0.95*E,zb); }); }
+  if(gem){ lab("Canal 2 · 0.60 × 0.60","cn",L+2,0.35*E,0.33*E); lab("Canal 3 · 0.50 × 0.40 (muro verde = 2.ª etapa)","cn",L+2,-1.25*E,-0.45*E); }
+  const grid = new THREE.GridHelper(Math.ceil(L/10)*10+40, Math.ceil(L/10)+4, 0x2c3a58, 0x1b2640);
+  grid.position.set(L/2,-1.12*E,0);
+  box3.setFromObject(grp); grp.add(grid);
+  panels(rs);
+}
+
+function view(v){
+  const c = box3.getCenter(new THREE.Vector3()), s = box3.getSize(new THREE.Vector3());
+  const dirs = {iso:[-0.42,0.5,0.76],planta:[0,1,0.001],lateral:[0,0.12,1],seccion:[-1,0.05,0.001]};
+  const d = new THREE.Vector3(...dirs[v||"iso"]).normalize();
+  const asp = cam.aspect, fov = cam.fov*Math.PI/180;
+  const w = v==="seccion" ? Math.max(s.z,s.y)*1.6 : s.x;
+  const dist = Math.max(w/(2*Math.tan(fov/2)*Math.min(asp,1.6)), s.y/(2*Math.tan(fov/2)))*(v==="iso"?1.45:1.12) + (v==="seccion"?s.x*0.02:0);
+  const tgt = v==="seccion" ? new THREE.Vector3(box3.min.x,c.y,c.z) : v==="iso" ? c.clone().add(new THREE.Vector3(-s.x*0.13,0,0)) : c;
+  cam.position.copy(tgt).addScaledVector(d,dist); ctl.target.copy(tgt); cam.updateProjectionMatrix(); ctl.update();
+  S.view=v||"iso";
+}
+
+function size(){ const w=fig.clientWidth,h=fig.clientHeight; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(fig);
+const tv = new THREE.Vector3();
+function loop(){
+  requestAnimationFrame(loop); ctl.update(); renderer.render(scene,cam);
+  const w=fig.clientWidth,h=fig.clientHeight;
+  for(const l of labels){ tv.copy(l.v).project(cam);
+    if(tv.z>1||tv.x<-1.2||tv.x>1.2){ l.el.style.display="none"; continue; }
+    l.el.style.display=""; l.el.style.left=((tv.x+1)/2*w)+"px"; l.el.style.top=((1-tv.y)/2*h)+"px"; }
+}
+
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+function hit(e){ const b=renderer.domElement.getBoundingClientRect(); mv.set(((e.clientX-b.left)/b.width)*2-1,-((e.clientY-b.top)/b.height)*2+1); ray.setFromCamera(mv,cam); const h=ray.intersectObjects(pick,false)[0]; return h?h.object.userData.r:null; }
+renderer.domElement.addEventListener("pointermove",e=>{
+  const r=hit(e); if(!r){ tip.style.display="none"; renderer.domElement.style.cursor="grab"; return; }
+  renderer.domElement.style.cursor="pointer";
+  const b=fig.getBoundingClientRect();
+  tip.innerHTML=`<b>${esc(r.partida)}</b> · Tramo ${r.tramo}<br>${esc(cName(r.canal))}<br>${prog(r.p0)} – ${prog(r.p1)}<br>${Math.round(r.av*100)} % ejecutado · <span style="color:${ST[r.code].c}">${ST[r.code].t}</span>${r.atr>0?` · ${r.atr} d de atraso`:""}`;
+  tip.style.display="block";
+  tip.style.left=Math.min(e.clientX-b.left+14,b.width-290)+"px"; tip.style.top=Math.min(e.clientY-b.top+14,b.height-90)+"px";
+});
+renderer.domElement.addEventListener("pointerleave",()=>tip.style.display="none");
+let down=null;
+renderer.domElement.addEventListener("pointerdown",e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener("pointerup",e=>{ if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5) return; const r=hit(e); S.sel=r?r.i:null; build(); detail(r); });
+
+function detail(r){
+  const el=document.getElementById("det");
+  if(!r){ el.innerHTML=`<h2>Detalle del tramo</h2><p class="muted" style="margin:0">Haz clic en una pieza del canal para ver su partida, fechas, avance y motivo.</p>`; return; }
+  el.innerHTML=`<h2>${esc(r.item)} · ${esc(r.partida)}</h2>
+  <div style="margin-bottom:6px"><span class="st" style="background:${ST[r.code].c}">${ST[r.code].t}</span> ${r.atr>0?`<b style="color:var(--late)">${r.atr} d de atraso</b>`:""}</div>
+  <div class="muted">Avance ${Math.round(r.av*100)} % · esperado ${Math.round(r.esp*100)} %</div>
+  <div class="bar"><i style="width:${Math.min(100,r.av*100)}%"></i></div>
+  <dl class="kv"><dt>Canal</dt><dd>${r.canal}</dd><dt>Tramo</dt><dd>${r.tramo} · ${prog(r.p0)} – ${prog(r.p1)}</dd><dt>Longitud</dt><dd>${(r.p1-r.p0).toFixed(1)} m</dd>
+  <dt>Lookahead</dt><dd>${fd(r.iniL)} – ${fd(r.finL)}</dd><dt>Cronograma</dt><dd>${fd(r.iniC)} – ${fd(r.finC)}</dd>
+  <dt>Restricciones abiertas</dt><dd>${r.restr}</dd></dl>
+  ${r.motivo?`<p class="muted" style="margin:8px 0 0">${esc(r.motivo)}</p>`:""}`;
+}
+function panels(rs){
+  const n=[0,0,0,0,0,0]; rs.forEach(r=>n[r.code]++);
+  document.getElementById("leg").innerHTML = [1,2,3,4,5].map(c=>`<span class="chip" style="background:${ST[c].c}"></span><span>${ST[c].t}</span><span class="n">${n[c]}</span>`).join("");
+  const al = rs.filter(r=>r.code>=4).sort((a,b)=>b.code-a.code||b.atr-a.atr);
+  document.getElementById("al").innerHTML = al.length? al.map(r=>`<li><button data-i="${r.i}"><span style="color:${ST[r.code].c};font-weight:700">●</span> ${S.canal==="g"?"C"+r.canal+" · ":""}${esc(r.partida)} · T${r.tramo}${r.atr>0?` · ${r.atr} d`:""}<small>${esc(ST[r.code].t)}${r.motivo&&r.code===5?" – "+esc(r.motivo):""}</small></button></li>`).join("")
+    : `<li class="muted" style="padding:6px 0">Sin tramos retrasados ni con restricción.</li>`;
+  document.getElementById("ttl").textContent = S.canal==="g" ? "Canales 2 y 3 · 3D" : cName(S.canal)+" · 3D";
+  document.getElementById("sub").textContent = `Vista al ${fd(S.fecha)} · retrasos medidos contra el ${S.base} · ${prog(Math.max(...rs.map(r=>r.p1)))} m`;
+}
+document.getElementById("al").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-i]"); if(!b) return; const r=recs[+b.dataset.i]; S.sel=r.i;
+  if(S.hide.has(LAY[layOf(r.partida)][0])){ S.hide.delete(LAY[layOf(r.partida)][0]); menuList(); }
+  build(); detail(r);
+  const m=pick.find(p=>p.userData.r===r); if(m){ const t=m.position.clone(); const off=cam.position.clone().sub(ctl.target).setLength(Math.max(40,(r.p1-r.p0)*1.6)); ctl.target.copy(t); cam.position.copy(t).add(off); }
+});
+
+function press(a,b,on){ document.getElementById(a).setAttribute("aria-pressed",on); document.getElementById(b).setAttribute("aria-pressed",!on); }
+function canales(){
+  const cs=[...new Set(recs.map(r=>r.canal))].sort(), op=[];
+  if(cs.includes(1)) op.push([1,"Canal 1 · DCT"]);
+  if(cs.includes(2)&&cs.includes(3)) op.push(["g","Canales 2 y 3"]);
+  for(const c of cs) if(c!==1) op.push([c,"Canal "+c]);
+  if(!op.some(o=>o[0]===S.canal)) S.canal=op[0][0];
+  document.getElementById("canales").innerHTML = op.map(([c,t])=>`<button data-c="${c}" aria-pressed="${c===S.canal}">${t}</button>`).join("");
+}
+document.getElementById("canales").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; S.canal=b.dataset.c==="g"?"g":+b.dataset.c; S.sel=null; canales(); menuList(); build(); detail(null); view(S.view); });
+function menuList(){
+  const rs=recs.filter(inSel);
+  document.getElementById("lst").innerHTML = LAY.filter((l,i)=>rs.some(r=>layOf(r.partida)===i)).map(l=>`<label><input type="checkbox" data-k="${l[0]}" ${S.hide.has(l[0])?"":"checked"}><span class="sw" style="background:${l[3]}"></span>${l[1]}</label>`).join("");
+}
+document.getElementById("lst").addEventListener("change",e=>{ const k=e.target.dataset.k; e.target.checked?S.hide.delete(k):S.hide.add(k); build(); });
+document.getElementById("all").onclick=()=>{ S.hide.clear(); menuList(); build(); };
+document.getElementById("none").onclick=()=>{ LAY.forEach(l=>S.hide.add(l[0])); menuList(); build(); };
+for(const [b,m] of [["bVista","mVista"],["bMostrar","mMostrar"],["bExp","mExp"]]){
+  const B=document.getElementById(b), M=document.getElementById(m);
+  B.onclick=e=>{ e.stopPropagation(); const on=!M.classList.contains("on"); document.querySelectorAll(".menu").forEach(x=>x.classList.remove("on")); M.classList.toggle("on",on); B.setAttribute("aria-expanded",on); };
+  M.onclick=e=>e.stopPropagation();
+}
+document.addEventListener("click",()=>document.querySelectorAll(".menu").forEach(x=>x.classList.remove("on")));
+document.getElementById("mVista").addEventListener("click",e=>{ const b=e.target.closest("button[data-v]"); if(b){ view(b.dataset.v); document.getElementById("mVista").classList.remove("on"); } });
+document.getElementById("mEst").onclick=()=>{ S.modo="estado"; press("mEst","mMat",true); build(); };
+document.getElementById("mMat").onclick=()=>{ S.modo="material"; press("mEst","mMat",false); build(); };
+document.getElementById("dCap").onclick=()=>{ S.capas=true; press("dCap","dEns",true); build(); view(S.view); };
+document.getElementById("dEns").onclick=()=>{ S.capas=false; press("dCap","dEns",false); build(); view(S.view); };
+document.getElementById("baseL").onclick=()=>{ S.base="Lookahead"; press("baseL","baseC",true); calc(); build(); if(S.sel!=null) detail(recs[S.sel]); };
+document.getElementById("baseC").onclick=()=>{ S.base="Cronograma"; press("baseL","baseC",false); calc(); build(); if(S.sel!=null) detail(recs[S.sel]); };
+document.getElementById("cotas").onclick=e=>{ S.cotas=!S.cotas; e.currentTarget.textContent="Cotas: "+(S.cotas?"sí":"no"); e.currentTarget.setAttribute("aria-pressed",S.cotas); build(); };
+document.getElementById("fit").onclick=()=>view(S.view);
+document.getElementById("e2").onclick=e=>{ S.e2=!S.e2; e.currentTarget.textContent="Muro 2.ª etapa: "+(S.e2?"resaltado":"normal"); e.currentTarget.setAttribute("aria-pressed",S.e2); build(); };
+document.getElementById("esc").oninput=e=>{ S.E=+e.target.value; document.getElementById("ev").textContent=S.E; build(); view(S.view); };
+
+let xlsxReady=null;
+function needXLSX(){ return xlsxReady ||= new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+const iso = v => { if(v==null||v==="") return ""; if(typeof v==="number"){ const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5); return d.toISOString().slice(0,10); } const m=String(v).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:String(v).slice(0,10); };
+async function fromBuffer(buf){
+  await needXLSX();
+  const wb=XLSX.read(buf,{type:"array"});
+  const ws=wb.Sheets["Datos vista canal"]; if(!ws) throw new Error("El archivo no tiene la hoja «Datos vista canal».");
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
+  const h=a[4].map(String), c=n=>h.indexOf(n);
+  const need=["Canal","Ítem","Partida","Tramo","Prog. inicio (m)","Prog. fin (m)","Inicio Lookahead","Fin Lookahead","Inicio cronograma","Fin cronograma","Avance a la fecha","Restr. abiertas","Motivo / restricción"];
+  if(need.some(n=>c(n)<0)) throw new Error("No reconozco las columnas de «Datos vista canal».");
+  const rows=a.slice(5).filter(r=>r[c("Canal")]!=="").map(r=>need.map((n,j)=>j>=6&&j<=9?iso(r[c(n)]):r[c(n)]));
+  if(!rows.length||rows.every(r=>r[6]===""||r[6]==null)) throw new Error("La hoja no tiene valores calculados: abre el archivo en Excel, guárdalo y vuelve a cargarlo.");
+  const vs=wb.Sheets["Vista del canal"];
+  const fecha = vs&&vs.E4 ? iso(vs.E4.v) : S.fecha, base = vs&&vs.C5 ? String(vs.C5.v) : S.base;
+  load({meta:{fecha,base},rows}); S.sel=null; press("baseL","baseC",S.base!=="Cronograma");
+  canales(); menuList(); build(); detail(null); view(S.view);
+}
+document.getElementById("file").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return; const src=document.getElementById("src");
+  src.textContent="Leyendo "+f.name+"…";
+  try{ await fromBuffer(await f.arrayBuffer()); src.textContent="Datos de "+f.name; }
+  catch(err){ src.textContent="No se pudo leer: "+err.message; src.style.color="var(--late)"; setTimeout(()=>src.style.color="",6000); }
+  e.target.value="";
+});
+/* Actualización online: si el visor está publicado (GitHub Pages, Netlify, intranet…) junto a «datos.xlsx»,
+   o se abre con ?excel=URL, lee el Excel al abrir y cada 10 minutos. */
+async function autoLoad(){
+  if(location.protocol==="file:") return;
+  const url = new URLSearchParams(location.search).get("excel") || "datos.xlsx";
+  const src=document.getElementById("src");
+  try{
+    const r = await fetch(url+(url.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) return;
+    await fromBuffer(await r.arrayBuffer());
+    const lm = r.headers.get("last-modified");
+    src.textContent = "En línea · "+url.split("/").pop()+(lm?" · subido "+new Date(lm).toLocaleString("es-PE",{dateStyle:"short",timeStyle:"short"}):"");
+  }catch(err){ /* sin archivo publicado: se quedan los datos incluidos */ }
+}
+
+/* ---------- Exportar ---------- */
+let exLib={};
+function needJS(k,src){ return exLib[k] ||= new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+function save(blob,name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500); }
+function baseName(){ const c=S.canal==="g"?"canales_2y3":"canal_"+S.canal; return `ARBA_${c}_${(S.fecha||"").replaceAll("-","")}`; }
+function exportGroup(){
+  const g=new THREE.Group(); g.name=baseName();
+  for(const m of pick){
+    const c=new THREE.Mesh(m.geometry,m.material); c.position.copy(m.position); c.scale.copy(m.scale);
+    const r=m.userData.r; c.name = r ? `C${r.canal}_T${r.tramo}_${r.partida}${m.userData.e2?"_2da_etapa":""}`.replace(/[^\w\-]+/g,"_") : "pieza";
+    g.add(c);
+  }
+  return g;
+}
+async function exportGLB(){
+  await needJS("gltf","https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js");
+  new THREE.GLTFExporter().parse(exportGroup(), res=>save(new Blob([res],{type:"model/gltf-binary"}),baseName()+".glb"), {binary:true});
+}
+async function exportOBJ(){
+  await needJS("zip","https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
+  const name=baseName(), V=[], F=[], mtl=new Map(); let n=0;
+  const P=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,.5,-.5],[-.5,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]];
+  const Q=[[1,2,3,4],[5,8,7,6],[1,5,6,2],[2,6,7,3],[3,7,8,4],[5,1,4,8]];
+  const v=new THREE.Vector3(); let cur=null;
+  for(const m of pick){
+    const key="m_"+m.material.color.getHexString()+"_"+Math.round(m.material.opacity*100);
+    if(!mtl.has(key)) mtl.set(key,m.material);
+    const r=m.userData.r; F.push(`o ${r?`C${r.canal}_T${r.tramo}_${r.partida}`.replace(/\s+/g,"_"):"pieza"}_${n}`);
+    if(cur!==key){ F.push("usemtl "+key); cur=key; }
+    m.updateMatrixWorld();
+    for(const p of P){ v.set(...p).applyMatrix4(m.matrixWorld); V.push(`v ${v.x.toFixed(3)} ${v.y.toFixed(3)} ${v.z.toFixed(3)}`); }
+    for(const q of Q) F.push("f "+q.map(i=>i+n*8).join(" "));
+    n++;
+  }
+  const M=[...mtl].map(([k,m])=>{ const c=m.color; return `newmtl ${k}\nKd ${c.r.toFixed(3)} ${c.g.toFixed(3)} ${c.b.toFixed(3)}\nKa 0 0 0\nd ${m.opacity.toFixed(2)}\nillum 1`; }).join("\n\n");
+  const obj=`# Canales ARBA – vista al ${S.fecha}\nmtllib ${name}.mtl\n`+V.join("\n")+"\n"+F.join("\n")+"\n";
+  const z=new JSZip(); z.file(name+".obj",obj); z.file(name+".mtl",M);
+  save(await z.generateAsync({type:"blob",compression:"DEFLATE"}),name+"_OBJ.zip");
+}
+function exportPNG(){ renderer.render(scene,cam); renderer.domElement.toBlob(b=>save(b,baseName()+".png")); }
+document.getElementById("mExp").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-x]"); if(!b) return;
+  document.getElementById("mExp").classList.remove("on");
+  const src=document.getElementById("src"), prev=src.textContent; src.textContent="Exportando…";
+  try{ if(b.dataset.x==="glb") await exportGLB(); else if(b.dataset.x==="obj") await exportOBJ(); else exportPNG(); src.textContent=prev; }
+  catch(err){ src.textContent="No se pudo exportar (revisa la conexión a internet)"; setTimeout(()=>src.textContent=prev,5000); }
+});
+
+load(DATA); canales(); menuList(); size(); build(); view("iso"); loop(); autoLoad(); setInterval(autoLoad,600000);
+}
+</script>
+</body>
+</html>
